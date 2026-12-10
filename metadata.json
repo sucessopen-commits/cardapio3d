@@ -1,0 +1,6 @@
+{
+  "name": "Brasa & Ponto — Cardápio Digital 3D",
+  "description": "Cardápio digital 3D interativo com Realidade Aumentada e pedidos via WhatsApp para hamburguerias delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
