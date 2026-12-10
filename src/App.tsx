@@ -17,7 +17,6 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { getDoubleBurgerGlbUrl } from './burger3d';
 
 // ============================================================================
 // CONFIGURAÇÃO DO CARDÁPIO (EDITE AQUI PARA PERSONALIZAR PARA QUALQUER CLIENTE)
@@ -25,8 +24,8 @@ import { getDoubleBurgerGlbUrl } from './burger3d';
 // Troque nomeRestaurante, slogan, whatsapp (somente números com DDI 55 + DDD),
 // corDestaque (hexadecimal), marcaRodape e a lista de produtos abaixo.
 // Para usar um arquivo .glb próprio em qualquer produto, preencha o campo
-// `glbUrl` com o link público do seu modelo 3D. Produtos sem `glbUrl` e sem
-// modelo procedural próprio exibem apenas a foto, sem o botão "Ver em 3D".
+// `glbUrl` com o link do seu modelo 3D. Produtos sem `glbUrl` exibem apenas
+// a foto, sem o botão "Ver em 3D".
 // ============================================================================
 
 export type Categoria = 'Hambúrgueres' | 'Combos' | 'Porções' | 'Bebidas';
@@ -40,7 +39,6 @@ export interface Produto {
   preco: number;
   foto: string;
   glbUrl?: string;
-  modeloPadrao?: 'hamburguer-duplo';
   selo?: SeloProduto;
   pesoOuVolume?: string;
 }
@@ -77,9 +75,7 @@ export const MENU_CONFIG = {
         'Dois burgers smash de 90g prensados na chapa quente, cheddar inglês derretido, bacon crocante, cebola caramelizada e molho defumado no brioche selado.',
       preco: 38.9,
       foto: '/src/assets/images/burger_smash_brasa_1796873577877.jpg',
-      // Preencha `glbUrl` para substituir o hambúrguer duplo 3D gerado por um .glb externo
       glbUrl: '',
-      modeloPadrao: 'hamburguer-duplo',
       selo: 'Mais pedido',
       pesoOuVolume: '280g',
     },
@@ -137,7 +133,7 @@ export const MENU_CONFIG = {
         'Nosso Brasa Smash Duplo acompanhado de porção individual de fritas rústicas com alecrim e refrigerante gelado de 350ml.',
       preco: 52.9,
       foto: '/src/assets/images/combo_brasa_completo_1796873579043.jpg',
-      glbUrl: '',
+      glbUrl: '/models/burger.glb',
       selo: 'Mais pedido',
       pesoOuVolume: 'Serve 1 pessoa',
     },
@@ -213,7 +209,7 @@ export const MENU_CONFIG = {
 };
 
 function produtoTemModelo3D(produto: Produto): boolean {
-  return Boolean(produto.glbUrl?.trim() || produto.modeloPadrao === 'hamburguer-duplo');
+  return Boolean(produto.glbUrl?.trim());
 }
 
 // ============================================================================
@@ -494,29 +490,14 @@ function ModalVisualizador3D({
   const [avisoAR, setAvisoAR] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelado = false;
     setCarregando(true);
     setProgresso(0);
-    setErroModelo(false);
     setAvisoAR(null);
 
     const urlExterna = produto.glbUrl?.trim();
     if (urlExterna) {
       setModeloSrc(urlExterna);
-    } else if (produto.modeloPadrao === 'hamburguer-duplo') {
-      setModeloSrc(null);
-      getDoubleBurgerGlbUrl()
-        .then((blobUrl) => {
-          if (!cancelado) {
-            setModeloSrc(blobUrl);
-          }
-        })
-        .catch(() => {
-          if (!cancelado) {
-            setCarregando(false);
-            setErroModelo(true);
-          }
-        });
+      setErroModelo(false);
     } else {
       setModeloSrc(null);
       setCarregando(false);
@@ -530,7 +511,6 @@ function ModalVisualizador3D({
     document.body.style.overflow = 'hidden';
 
     return () => {
-      cancelado = true;
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
@@ -630,8 +610,8 @@ function ModalVisualizador3D({
               touch-action="pan-y"
               environment-image="neutral"
               shadow-intensity="1"
-              exposure="1.1"
-              tone-mapping="aces"
+              exposure="1"
+              tone-mapping="neutral"
               ar
               ar-modes="webxr scene-viewer quick-look"
               ar-scale="fixed"
@@ -907,6 +887,10 @@ export default function App() {
   };
 
   const produtoDestaque = MENU_CONFIG.produtos[0];
+  const produtoDestaque3D =
+    MENU_CONFIG.produtos.find((item) => item.id === 'combo-brasa-completo' && produtoTemModelo3D(item)) ??
+    MENU_CONFIG.produtos.find((item) => produtoTemModelo3D(item)) ??
+    null;
 
   return (
     <div className="min-h-screen bg-[#0B0B0D] text-zinc-100 flex flex-col">
@@ -1012,10 +996,10 @@ export default function App() {
                   <ChevronRight className="h-4 w-4" />
                 </a>
 
-                {produtoDestaque && produtoTemModelo3D(produtoDestaque) && (
+                {produtoDestaque3D && (
                   <button
                     type="button"
-                    onClick={() => setProduto3D(produtoDestaque)}
+                    onClick={() => setProduto3D(produtoDestaque3D)}
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/12 bg-[#141418] px-5 py-2.5 text-sm font-semibold text-zinc-100 transition-colors hover:bg-[#1C1C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] whitespace-nowrap shrink-0"
                   >
                     <Box className="h-4 w-4" style={{ color: 'var(--accent)' }} />
@@ -1230,10 +1214,22 @@ export default function App() {
           RODAPÉ DISCRETO
          ==================================================================== */}
       <footer className="border-t border-white/[0.08] bg-[#0B0B0D] px-4 py-6 text-center sm:px-6">
-        <p className="text-xs text-zinc-500">
-          Cardápio digital 3D desenvolvido por{' '}
-          <span className="font-medium text-zinc-300">{MENU_CONFIG.marcaRodape}</span>
-        </p>
+        <div className="space-y-1.5 text-xs text-zinc-500">
+          <p>
+            Cardápio digital 3D desenvolvido por{' '}
+            <span className="font-medium text-zinc-300">{MENU_CONFIG.marcaRodape}</span>
+          </p>
+          <p>
+            <a
+              href="https://sketchfab.com/3d-models/burger-0d339a3a91304192b4fc8d61ebd48bb1"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-zinc-700 underline-offset-4 transition-colors hover:text-zinc-300"
+            >
+              Modelo 3D &ldquo;Burger&rdquo; por Keith Ito, licença CC BY 4.0
+            </a>
+          </p>
+        </div>
       </footer>
 
       {/* ====================================================================
