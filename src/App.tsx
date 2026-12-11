@@ -39,6 +39,7 @@ export interface Produto {
   preco: number;
   foto: string;
   glbUrl?: string;
+  usdzUrl?: string; // versão para iPhone (Quick Look)
   selo?: SeloProduto;
   pesoOuVolume?: string;
 }
@@ -74,8 +75,9 @@ export const MENU_CONFIG = {
       descricao:
         'Dois burgers smash de 90g prensados na chapa quente, cheddar inglês derretido, bacon crocante, cebola caramelizada e molho defumado no brioche selado.',
       preco: 38.9,
-      foto: '/src/assets/images/burger_smash_brasa_1796873577877.jpg',
-      glbUrl: '',
+      foto: '/src/assets/images/burger_smash_brasa_1796873577877.webp',
+      glbUrl: '/models/burger.glb',
+      usdzUrl: '/models/burger.usdz',
       selo: 'Mais pedido',
       pesoOuVolume: '280g',
     },
@@ -86,7 +88,7 @@ export const MENU_CONFIG = {
       descricao:
         'Burger alto de 180g na brasa, queijo gruyère derretido, cogumelos salteados na manteiga, cebola crispy e aioli de trufas negras no pão australiano.',
       preco: 44.9,
-      foto: '/src/assets/images/burger_trufado_ouro_1796873578385.jpg',
+      foto: '/src/assets/images/burger_trufado_ouro_1796873578385.webp',
       glbUrl: '',
       selo: 'Novo',
       pesoOuVolume: '310g',
@@ -98,7 +100,7 @@ export const MENU_CONFIG = {
       descricao:
         'Sobrecoxa empanada na panko super crocante, coleslaw de repolho roxo, picles artesanal agridoce e maionese chipotle defumada no brioche.',
       preco: 34.9,
-      foto: '/src/assets/images/burger_frango_crocante_1796873579025.jpg',
+      foto: '/src/assets/images/burger_frango_crocante_1796873579025.webp',
       glbUrl: '',
       selo: 'Novo',
       pesoOuVolume: '260g',
@@ -132,8 +134,8 @@ export const MENU_CONFIG = {
       descricao:
         'Nosso Brasa Smash Duplo acompanhado de porção individual de fritas rústicas com alecrim e refrigerante gelado de 350ml.',
       preco: 52.9,
-      foto: '/src/assets/images/combo_brasa_completo_1796873579043.jpg',
-      glbUrl: '/models/burger.glb',
+      foto: '/src/assets/images/combo_brasa_completo_1796873579043.webp',
+      glbUrl: '',
       selo: 'Mais pedido',
       pesoOuVolume: 'Serve 1 pessoa',
     },
@@ -166,7 +168,7 @@ export const MENU_CONFIG = {
       descricao:
         'Batatas corte palito extra crocantes cobertas com creme de cheddar quente, cubos de bacon defumado na brasa e cebolinha fresca.',
       preco: 28.9,
-      foto: '/src/assets/images/porcao_fritas_cheddar_1796873579659.jpg',
+      foto: '/src/assets/images/porcao_fritas_cheddar_1796873579659.webp',
       glbUrl: '',
       selo: 'Mais pedido',
       pesoOuVolume: '400g',
@@ -189,7 +191,7 @@ export const MENU_CONFIG = {
       descricao:
         'Sorvete artesanal de creme batido com calda de caramelo salgado, chocolate meio amargo, chantilly fresco e raspas de cacau 70%.',
       preco: 22.9,
-      foto: '/src/assets/images/bebida_milkshake_caramelo_1796873578797.jpg',
+      foto: '/src/assets/images/bebida_milkshake_caramelo_1796873578797.webp',
       glbUrl: '',
       selo: 'Novo',
       pesoOuVolume: '400ml',
@@ -230,6 +232,7 @@ declare global {
             src?: string;
             alt?: string;
             poster?: string;
+            'ios-src'?: string;
             'auto-rotate'?: boolean | string;
             'camera-controls'?: boolean | string;
             'touch-action'?: string;
@@ -554,8 +557,11 @@ function ModalVisualizador3D({
       setAvisoAR(null);
       el.activateAR();
     } else {
+      const noCelular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       setAvisoAR(
-        'Para projetar na sua mesa em Realidade Aumentada, abra este cardápio no celular (Android com ARCore ou iPhone com iOS).'
+        noCelular
+          ? 'Não deu para abrir a Realidade Aumentada aqui. Se você abriu pelo WhatsApp ou Instagram, toque no menu e escolha abrir no Safari ou no Chrome. Alguns aparelhos não têm esse recurso.'
+          : 'Para ver o prato na sua mesa, abra este cardápio no celular.'
       );
     }
   };
@@ -604,6 +610,8 @@ function ModalVisualizador3D({
             <model-viewer
               ref={viewerRef}
               src={modeloSrc}
+              ios-src={produto.usdzUrl}
+              poster={produto.foto.startsWith('svg:') ? undefined : produto.foto}
               alt={`Modelo 3D de ${produto.nome}`}
               auto-rotate
               camera-controls
@@ -613,7 +621,7 @@ function ModalVisualizador3D({
               exposure="1"
               tone-mapping="neutral"
               ar
-              ar-modes="webxr scene-viewer quick-look"
+              ar-modes="scene-viewer webxr quick-look"
               ar-scale="fixed"
               loading="eager"
             >
@@ -645,7 +653,7 @@ function ModalVisualizador3D({
 
         {/* Indicador de carregamento do modelo .glb */}
         {carregando && !erroModelo && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0B0B0E]/75 px-4 text-center backdrop-blur-sm">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-2 bg-gradient-to-t from-[#0B0B0E]/90 to-transparent px-4 pb-6 text-center">
             <Loader2
               className="h-9 w-9 animate-spin"
               style={{ color: 'var(--accent)' }}
@@ -886,11 +894,8 @@ export default function App() {
     document.body.removeChild(anchor);
   };
 
-  const produtoDestaque = MENU_CONFIG.produtos[0];
-  const produtoDestaque3D =
-    MENU_CONFIG.produtos.find((item) => item.id === 'combo-brasa-completo' && produtoTemModelo3D(item)) ??
-    MENU_CONFIG.produtos.find((item) => produtoTemModelo3D(item)) ??
-    null;
+  const produtoDestaque3D = MENU_CONFIG.produtos.find(produtoTemModelo3D) ?? null;
+  const produtoDestaque = produtoDestaque3D ?? MENU_CONFIG.produtos[0];
 
   return (
     <div className="min-h-screen bg-[#0B0B0D] text-zinc-100 flex flex-col">
@@ -1221,12 +1226,12 @@ export default function App() {
           </p>
           <p>
             <a
-              href="https://sketchfab.com/3d-models/burger-0d339a3a91304192b4fc8d61ebd48bb1"
+              href="https://sketchfab.com/3d-models/burger-kings-avocado-whopper-e10435383cff495e822c706a40217b1f"
               target="_blank"
               rel="noopener noreferrer"
               className="underline decoration-zinc-700 underline-offset-4 transition-colors hover:text-zinc-300"
             >
-              Modelo 3D &ldquo;Burger&rdquo; por Keith Ito, licença CC BY 4.0
+              Modelo 3D &ldquo;Burger King&rsquo;s Avocado Whopper&rdquo; por seirogan, licença CC BY 4.0 (comprimido)
             </a>
           </p>
         </div>

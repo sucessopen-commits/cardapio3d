@@ -1,0 +1,6 @@
+{
+  "headers": [
+    { "source": "/models/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
+    { "source": "/models/(.*).usdz", "headers": [{ "key": "Content-Type", "value": "model/vnd.usdz+zip" }] }
+  ]
+}
